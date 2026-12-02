@@ -3,68 +3,582 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>인공감성의 인사 페이지</title>
+<title>내 예약 수첩</title>
 <style>
   :root {
-    --bg: #bfe6ff;
+    --bg: #eef4fa;
     --card: #ffffff;
-    --text: #2b2b2b;
-    --sub: #6b6b6b;
-    --accent: #e8743b;
+    --text: #1f2a37;
+    --sub: #5b6675;
+    --line: #d9e1ea;
+    --accent: #2f7de1;
+    --accent-weak: #e6f0fc;
+    --ok: #188a55;
+    --ok-weak: #e4f5ec;
+    --danger: #cc3b3b;
+    --danger-weak: #fcebeb;
+    --warn: #a85a00;
+    --warn-weak: #fff1dd;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px 16px;
     background: var(--bg);
     color: var(--text);
     font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-size: 18px;
+    line-height: 1.5;
   }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px 64px; }
+  header h1 { margin: 0; font-size: 28px; }
+  header .today { margin-top: 2px; color: var(--sub); font-size: 17px; }
   .card {
-    width: 100%;
-    max-width: 520px;
     background: var(--card);
-    border-radius: 20px;
-    padding: 40px 28px;
-    text-align: center;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    border-radius: 16px;
+    padding: 20px 16px;
+    margin-top: 16px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
   }
-  .wave { font-size: 64px; line-height: 1; }
-  h1 {
-    margin: 20px 0 12px;
-    font-size: 32px;
-    line-height: 1.35;
+  h2 {
+    margin: 0 0 14px;
+    font-size: 21px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
-  h1 .name { color: var(--accent); }
-  p {
-    margin: 0;
-    font-size: 19px;
-    line-height: 1.7;
-    color: var(--sub);
+  h2 .count {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-weak);
+    border-radius: 999px;
+    padding: 2px 10px;
   }
-  .today {
-    margin-top: 28px;
-    font-size: 16px;
-    color: var(--sub);
+  .field { margin-bottom: 12px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; margin-bottom: 4px; font-size: 16px; color: var(--sub); }
+  label .must { color: var(--danger); }
+  input, textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 18px;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
   }
+  textarea { min-height: 70px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  button {
+    font: inherit;
+    font-size: 17px;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .primary { width: 100%; background: var(--accent); color: #fff; font-weight: 700; font-size: 18px; }
+  .secondary { width: 100%; background: #fff; color: var(--text); border: 1px solid var(--line); }
+  .form-buttons { display: grid; gap: 10px; }
+  .editing .primary { background: var(--ok); }
+  .item {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .item:last-child { margin-bottom: 0; }
+  .item .when { font-weight: 700; color: var(--accent); }
+  .item .who { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .item .what { margin-top: 2px; }
+  .item .memo { margin-top: 4px; font-size: 16px; color: var(--sub); white-space: pre-wrap; }
+  .item.past .when { color: var(--sub); }
+  .tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 6px;
+    font-size: 14px;
+    background: var(--warn-weak);
+    color: var(--warn);
+  }
+  .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .actions button { font-size: 16px; font-weight: 700; padding: 8px 4px; }
+  .btn-done { background: var(--ok-weak); color: var(--ok); }
+  .btn-edit { background: var(--accent-weak); color: var(--accent); }
+  .btn-del { background: var(--danger-weak); color: var(--danger); }
+  .empty { color: var(--sub); text-align: center; padding: 12px 0; }
+  .empty button { margin-top: 10px; }
+  .search { margin-bottom: 14px; }
+  .file-buttons { display: grid; gap: 10px; }
+  .hint { margin: 10px 0 0; font-size: 15px; color: var(--sub); }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    max-width: calc(100% - 32px);
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: #1f2a37;
+    color: #fff;
+    font-size: 17px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
-  <main class="card">
-    <div class="wave">👋</div>
-    <h1>안녕하세요,<br><span class="name">인공감성</span>입니다!</h1>
-    <p>오늘부터 이틀 동안<br>제 업무 도구를 직접 만들어 봅니다.</p>
-    <div class="today" id="today"></div>
-  </main>
-  <script>
-    var d = new Date();
-    var days = ["일", "월", "화", "수", "목", "금", "토"];
-    document.getElementById("today").textContent =
-      d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + days[d.getDay()] + ")";
-  </script>
+<div class="wrap">
+  <header>
+    <h1>내 예약 수첩</h1>
+    <div class="today" id="todayText"></div>
+  </header>
+
+  <!-- 예약 적기 -->
+  <section class="card" id="formCard">
+    <h2 id="formTitle">예약 적기</h2>
+    <form id="form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="fDate">날짜 <span class="must">*</span></label>
+          <input type="date" id="fDate">
+        </div>
+        <div class="field">
+          <label for="fTime">시간</label>
+          <input type="time" id="fTime">
+        </div>
+      </div>
+      <div class="field">
+        <label for="fName">손님 (별명) <span class="must">*</span></label>
+        <input type="text" id="fName" placeholder="예: 손님A">
+      </div>
+      <div class="field">
+        <label for="fWhat">내용</label>
+        <input type="text" id="fWhat" placeholder="예: 상담, 방문">
+      </div>
+      <div class="field">
+        <label for="fMemo">메모</label>
+        <textarea id="fMemo" placeholder="예: 지난번처럼 해 달라고 함"></textarea>
+      </div>
+      <div class="form-buttons">
+        <button type="submit" class="primary" id="saveBtn">저장</button>
+        <button type="button" class="secondary" id="cancelEditBtn" hidden>고치기 그만두기</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 오늘 예약 -->
+  <section class="card">
+    <h2>오늘 예약 <span class="count" id="todayCount">0</span></h2>
+    <div id="todayList"></div>
+  </section>
+
+  <!-- 다가오는 예약 -->
+  <section class="card">
+    <h2>다가오는 예약 <span class="count" id="upCount">0</span></h2>
+    <div id="upList"></div>
+  </section>
+
+  <!-- 지난 기록 -->
+  <section class="card">
+    <h2>지난 기록 <span class="count" id="pastCount">0</span></h2>
+    <div class="search">
+      <label for="search">손님 이름으로 찾기</label>
+      <input type="search" id="search" placeholder="예: 손님A">
+    </div>
+    <div id="pastList"></div>
+  </section>
+
+  <!-- 엑셀 -->
+  <section class="card">
+    <h2>엑셀</h2>
+    <div class="file-buttons">
+      <button type="button" class="secondary" id="exportBtn">엑셀로 내보내기</button>
+      <button type="button" class="secondary" id="importBtn">엑셀에서 불러오기</button>
+      <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+    </div>
+    <p class="hint">예약은 이 폰의 브라우저 안에만 저장돼요. 가끔 엑셀로 내보내 두면, 폰을 바꿔도 불러와서 이어 쓸 수 있어요.</p>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "my-yeyak-sucheop-v1";
+  var DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+  var CSV_HEAD = ["번호", "날짜", "시간", "손님", "내용", "메모", "상태"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var items = load();
+  var editingId = null;
+
+  // ---------- 저장 ----------
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(items));
+    } catch (e) {
+      toast("이 브라우저에는 저장이 안 돼요. 엑셀로 내보내 두세요.");
+    }
+  }
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  // ---------- 날짜·시간 ----------
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dateStr(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function todayStr() { return dateStr(new Date()); }
+  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return dateStr(d); }
+  function fmtDate(s) {
+    var p = s.split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return (+p[1]) + "월 " + (+p[2]) + "일 (" + DAYS[d.getDay()] + ")";
+  }
+  function fmtTime(t) {
+    if (!t) return "시간 미정";
+    var p = t.split(":");
+    var h = +p[0];
+    var h12 = h % 12 === 0 ? 12 : h % 12;
+    return (h < 12 ? "오전 " : "오후 ") + h12 + ":" + p[1];
+  }
+  function byWhen(a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    var ta = a.time || "99:99", tb = b.time || "99:99";
+    return ta < tb ? -1 : ta > tb ? 1 : 0;
+  }
+
+  // ---------- 알림 ----------
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+  }
+
+  // ---------- 화면 그리기 ----------
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function makeItem(x, mode) {
+    var today = todayStr();
+    var box = el("div", "item" + (mode === "past" ? " past" : ""));
+    var whenText = (x.date === today && mode !== "past") ? fmtTime(x.time) : fmtDate(x.date) + " · " + fmtTime(x.time);
+    var when = el("div", "when", whenText);
+    if (mode === "active" && x.date < today) when.appendChild(el("span", "tag", "날짜 지남"));
+    box.appendChild(when);
+    box.appendChild(el("div", "who", x.name));
+    if (x.what) box.appendChild(el("div", "what", x.what));
+    if (x.memo) box.appendChild(el("div", "memo", x.memo));
+
+    if (mode === "active") {
+      var act = el("div", "actions");
+      var bDone = el("button", "btn-done", "완료");
+      var bEdit = el("button", "btn-edit", "고치기");
+      var bDel = el("button", "btn-del", "지우기");
+      bDone.type = bEdit.type = bDel.type = "button";
+      bDone.onclick = function () { markDone(x.id); };
+      bEdit.onclick = function () { startEdit(x.id); };
+      bDel.onclick = function () { remove(x.id); };
+      act.appendChild(bDone);
+      act.appendChild(bEdit);
+      act.appendChild(bDel);
+      box.appendChild(act);
+    }
+    return box;
+  }
+
+  function fillList(listEl, arr, mode, emptyText, withSample) {
+    listEl.innerHTML = "";
+    if (!arr.length) {
+      var empty = el("div", "empty", emptyText);
+      if (withSample) {
+        var b = el("button", "secondary", "예시 예약 넣어 보기");
+        b.type = "button";
+        b.onclick = addSamples;
+        empty.appendChild(b);
+      }
+      listEl.appendChild(empty);
+      return;
+    }
+    arr.forEach(function (x) { listEl.appendChild(makeItem(x, mode)); });
+  }
+
+  function render() {
+    var today = todayStr();
+    var active = items.filter(function (x) { return !x.done; }).sort(byWhen);
+    var todayItems = active.filter(function (x) { return x.date <= today; });
+    var upItems = active.filter(function (x) { return x.date > today; });
+    var q = $("search").value.trim();
+    var allPast = items.filter(function (x) { return x.done; });
+    var pastItems = allPast
+      .filter(function (x) { return !q || x.name.indexOf(q) !== -1; })
+      .sort(function (a, b) { return -byWhen(a, b); });
+
+    $("todayCount").textContent = todayItems.length;
+    $("upCount").textContent = upItems.length;
+    $("pastCount").textContent = allPast.length;
+
+    fillList($("todayList"), todayItems, "active",
+      items.length ? "오늘은 예약이 없어요." : "아직 적은 예약이 없어요.", items.length === 0);
+    fillList($("upList"), upItems, "active", "다가오는 예약이 없어요.");
+    fillList($("pastList"), pastItems, "past",
+      q ? "「" + q + "」 손님의 지난 기록이 없어요." : "완료한 예약이 여기에 남아요.");
+  }
+
+  // ---------- 예약 적기·고치기 ----------
+  function resetForm() {
+    editingId = null;
+    $("form").reset();
+    $("fDate").value = todayStr();
+    $("formTitle").textContent = "예약 적기";
+    $("saveBtn").textContent = "저장";
+    $("cancelEditBtn").hidden = true;
+    $("formCard").classList.remove("editing");
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var data = {
+      date: $("fDate").value,
+      time: $("fTime").value,
+      name: $("fName").value.trim(),
+      what: $("fWhat").value.trim(),
+      memo: $("fMemo").value.trim()
+    };
+    if (!data.date || !data.name) {
+      toast("날짜와 손님 이름은 꼭 넣어 주세요.");
+      (data.date ? $("fName") : $("fDate")).focus();
+      return;
+    }
+    var clashes = findClashes(data, editingId);
+    if (clashes.length) {
+      var lines = clashes.map(function (c) {
+        return "· " + fmtTime(c.time) + " " + c.name + (c.what ? " (" + c.what + ")" : "");
+      });
+      var msg = "⚠️ " + fmtDate(data.date) + "에 겹치는 예약이 이미 있어요.\n" +
+        lines.join("\n") + "\n\n그래도 저장할까요?";
+      if (!confirm(msg)) {
+        $("fTime").focus();
+        return;
+      }
+    }
+    if (editingId) {
+      var x = items.find(function (i) { return i.id === editingId; });
+      if (x) Object.assign(x, data);
+      toast("고친 내용을 저장했어요.");
+    } else {
+      data.id = newId();
+      data.done = false;
+      items.push(data);
+      toast(fmtDate(data.date) + " " + data.name + " 예약을 저장했어요.");
+    }
+    save();
+    resetForm();
+    render();
+  });
+
+  // 겹침 경고: 같은 날, 시작 시간이 1시간 안쪽인 미완료 예약 (시간 미정·자기 자신은 빼고)
+  function toMinutes(t) { var p = t.split(":"); return (+p[0]) * 60 + (+p[1]); }
+  function findClashes(data, selfId) {
+    if (!data.time) return [];
+    var mine = toMinutes(data.time);
+    return items.filter(function (x) {
+      return !x.done && x.id !== selfId && x.date === data.date && x.time &&
+        Math.abs(toMinutes(x.time) - mine) < 60;
+    }).sort(byWhen);
+  }
+
+  $("cancelEditBtn").addEventListener("click", function () { resetForm(); });
+
+  function startEdit(id) {
+    var x = items.find(function (i) { return i.id === id; });
+    if (!x) return;
+    editingId = id;
+    $("fDate").value = x.date;
+    $("fTime").value = x.time || "";
+    $("fName").value = x.name;
+    $("fWhat").value = x.what || "";
+    $("fMemo").value = x.memo || "";
+    $("formTitle").textContent = "예약 고치기";
+    $("saveBtn").textContent = "고친 내용 저장";
+    $("cancelEditBtn").hidden = false;
+    $("formCard").classList.add("editing");
+    $("formCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function markDone(id) {
+    var x = items.find(function (i) { return i.id === id; });
+    if (!x) return;
+    x.done = true;
+    if (editingId === id) resetForm();
+    save();
+    render();
+    toast(x.name + " 예약을 완료했어요. 지난 기록에 남았어요.");
+  }
+
+  function remove(id) {
+    var x = items.find(function (i) { return i.id === id; });
+    if (!x) return;
+    if (!confirm(fmtDate(x.date) + " " + x.name + " 예약을 정말 지울까요?\n지우면 되돌릴 수 없어요.")) return;
+    items = items.filter(function (i) { return i.id !== id; });
+    if (editingId === id) resetForm();
+    save();
+    render();
+    toast("예약을 지웠어요.");
+  }
+
+  $("search").addEventListener("input", render);
+
+  // ---------- 예시 데이터 ----------
+  function addSamples() {
+    items = [
+      { id: newId(), date: todayStr(), time: "10:00", name: "손님A", what: "상담", memo: "", done: false },
+      { id: newId(), date: todayStr(), time: "14:30", name: "손님B", what: "방문", memo: "주차 자리 물어봄", done: false },
+      { id: newId(), date: addDays(1), time: "11:00", name: "손님C", what: "물건 찾으러 옴", memo: "", done: false },
+      { id: newId(), date: addDays(3), time: "", name: "손님A", what: "다시 상담", memo: "시간은 전날 연락", done: false },
+      { id: newId(), date: addDays(-7), time: "15:00", name: "손님A", what: "첫 상담", memo: "", done: true },
+      { id: newId(), date: addDays(-2), time: "13:00", name: "손님D", what: "방문", memo: "", done: true }
+    ];
+    save();
+    render();
+    toast("예시 예약을 넣었어요. 필요 없으면 지우세요.");
+  }
+
+  // ---------- 엑셀(CSV) 내보내기 ----------
+  function csvCell(v) {
+    v = v == null ? "" : String(v);
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+
+  $("exportBtn").addEventListener("click", function () {
+    if (!items.length) { toast("내보낼 예약이 없어요."); return; }
+    var lines = [CSV_HEAD.join(",")];
+    items.slice().sort(byWhen).forEach(function (x) {
+      lines.push([x.id, x.date, x.time, x.name, x.what, x.memo, x.done ? "완료" : "예약"].map(csvCell).join(","));
+    });
+    var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "예약수첩_" + todayStr() + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast("예약 " + items.length + "건을 엑셀 파일로 내보냈어요.");
+  });
+
+  // ---------- 엑셀(CSV) 불러오기 ----------
+  function parseCSV(text) {
+    text = text.replace(/^﻿/, "");
+    var rows = [], row = [], cell = "", inQ = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inQ) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; } else { inQ = false; }
+        } else { cell += c; }
+      } else if (c === '"') { inQ = true; }
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (c !== "\r") { cell += c; }
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  function normDate(s) {
+    var m = String(s || "").match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    return m ? m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]) : null;
+  }
+  function normTime(s) {
+    s = String(s || "");
+    var m = s.match(/(\d{1,2}):(\d{2})/);
+    if (!m) return "";
+    var h = +m[1];
+    if (/오후|pm/i.test(s) && h < 12) h += 12;
+    if (/오전|am/i.test(s) && h === 12) h = 0;
+    return h < 24 ? pad(h) + ":" + m[2] : "";
+  }
+  function decode(buf) {
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+    catch (e) { return new TextDecoder("euc-kr").decode(buf); } // 엑셀 기본 CSV(한글 윈도우)
+  }
+
+  $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+
+  $("importFile").addEventListener("change", function () {
+    var file = this.files[0];
+    this.value = "";
+    if (!file) return;
+    file.arrayBuffer().then(function (buf) {
+      var rows = parseCSV(decode(buf)).filter(function (r) { return r.join("").trim() !== ""; });
+      if (rows.length < 2) { toast("파일에 예약이 없어요."); return; }
+      var head = rows[0].map(function (h) { return h.trim(); });
+      var col = {};
+      CSV_HEAD.forEach(function (h) { col[h] = head.indexOf(h); });
+      if (col["날짜"] < 0 || col["손님"] < 0) {
+        toast("이 수첩에서 내보낸 엑셀 파일만 불러올 수 있어요.");
+        return;
+      }
+      var get = function (r, h) { return col[h] >= 0 ? (r[col[h]] || "").trim() : ""; };
+      var found = [];
+      rows.slice(1).forEach(function (r) {
+        var date = normDate(get(r, "날짜"));
+        var name = get(r, "손님");
+        if (!date || !name) return;
+        found.push({
+          id: get(r, "번호") || newId(),
+          date: date,
+          time: normTime(get(r, "시간")),
+          name: name,
+          what: get(r, "내용"),
+          memo: get(r, "메모"),
+          done: get(r, "상태") === "완료"
+        });
+      });
+      if (!found.length) { toast("불러올 수 있는 예약이 없어요."); return; }
+      if (!confirm("파일에서 예약 " + found.length + "건을 찾았어요.\n지금 수첩에 더할까요?\n(이미 있는 예약은 파일 내용으로 바뀌어요)")) return;
+      var added = 0, updated = 0;
+      found.forEach(function (f) {
+        var idx = items.findIndex(function (x) { return x.id === f.id; });
+        if (idx >= 0) { items[idx] = f; updated++; } else { items.push(f); added++; }
+      });
+      save();
+      resetForm();
+      render();
+      toast("새 예약 " + added + "건, 바뀐 예약 " + updated + "건을 불러왔어요.");
+    }).catch(function () {
+      toast("파일을 읽지 못했어요.");
+    });
+  });
+
+  // ---------- 시작 ----------
+  var now = new Date();
+  $("todayText").textContent = "오늘은 " + (now.getMonth() + 1) + "월 " + now.getDate() + "일 (" + DAYS[now.getDay()] + ")";
+  resetForm();
+  render();
+})();
+</script>
 </body>
 </html>
